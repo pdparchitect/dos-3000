@@ -125,8 +125,8 @@ function paint(now) {
   if (!looping) return; now = performance.now(); if (now - drew < 15) { requestAnimationFrame(paint); return; } looping = false; const dt = Math.min(100, now - drew), before = drew; drew = now; if (!gfx || !box) return;
   const onNow = up || booting ? 1 : 0, diskNow = busy > 0 || now - diskT < 85 || diskT > before ? 1 : 0, k = 1 - Math.exp(-dt / 28); lampPower += (onNow - lampPower) * k; lampDisk += (diskNow - lampDisk) * k; heat += (onNow - heat) * (1 - Math.exp(-dt / (onNow ? 900 : 500)));
   if (fresh && img) { gfx.picture(img); fresh = false; } const s = shape(now), moving = now - beamT < 1900;
+  if (dt < 60 && dt > 26) slow++; else if (dt < 20) slow = Math.max(0, slow - .5); if (slow > 24 && fine > .6) { fine *= .82; slow = 0; fit(); }   // a slow machine gets a slightly softer case, never a slower one. Before the drawing, as a new size wipes the picture
   count++; gfx.draw({ level: level(), fade: settle > 1 ? Math.pow(.5, dt / 14) : 0, bare, model, amber: amber(), glass: glassPx, box, beam: s, heat, power: lampPower, disk: lampDisk });
-  if (dt < 60 && dt > 26) slow++; else if (dt < 20) slow = Math.max(0, slow - .5); if (slow > 24 && fine > .6) { fine *= .82; slow = 0; fit(); }   // a slow machine gets a slightly softer case, never a slower one
   if (settle > 0) settle--; if (settle > 0 || fresh || moving || Math.abs(onNow - lampPower) > .01 || Math.abs(diskNow - lampDisk) > .01 || Math.abs(onNow - heat) > .01) go(); else if (diskNow) setTimeout(go, 90);
 }
 // The few lines a computer shows while it checks itself. They stand on the glass until DOS draws its first picture.
@@ -270,7 +270,7 @@ $("pick").onchange = (e) => take([...e.target.files].map((f) => [f.name, f]));
 let linked = false;                                      // whether the package holds the shortcut named A. A copy from the internet doesn't
 const HOW = "Choose File, then Show in Finder. The folder A is inside.";
 function showFolder() { toast(HOW, true); focus(); }     // when Applet lets a page open Finder, call it here and nowhere else
-fetch("finder.json").then((r) => { linked = r.ok; macMenu(); }).catch(() => {});
+noodle.storage.get("finder").then((v) => { linked = !!v; macMenu(); }).catch(() => {});
 
 // ---------- sheets ----------
 function closeSheet() { $("sheet").hidden = true; focus(); } $("sheet").onclick = (e) => { if (e.target.id === "sheet" || e.target.dataset.close) closeSheet(); };
