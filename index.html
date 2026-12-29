@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Computer</title>
+<style>
+:root{--ink:#e9e6df;--dim:#a8a59c;--panel:rgba(26,26,27,.94);--line:rgba(255,255,255,.10);--amber:#ffb347}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,#2b2d31,#0c0d0f);font:400 14px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html:has(.glassy),.glassy{background:transparent}.bare:not(.win),html:has(.bare:not(.win)){background:#030303}
+#frame,#bar{position:fixed;display:none}.win #frame{display:block;border-radius:12px;background:#000;box-shadow:0 0 0 .5px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.14)}.win #gl{border-radius:0 0 12px 12px}
+.win #bar{display:flex;align-items:center;gap:8px;padding:0 10px 0 13px;background:#2b2b2d;border-radius:12px 12px 0 0;border-bottom:1px solid #000;--noodle-app-region:drag}#title{flex:1;text-align:center;font-weight:600;font-size:13px;color:#d6d4ce;margin-right:22px;pointer-events:none}
+#bar button{--noodle-app-region:no-drag;border:0;padding:0;cursor:default}#bar .dot{width:13px;height:13px;border-radius:50%;display:grid;place-items:center;background:#6b6b6e}#bar .dot svg{width:7px;opacity:0;stroke:#1a1a1b;stroke-width:1.7;stroke-linecap:round;fill:none}#bar:hover .dot svg{opacity:1}#bar:hover #barClose{background:#ff6057}#bar:hover #barSmall{background:#febc2e}#bar:hover #barFull{background:#28c840}
+#barMenu{width:30px;height:26px;border-radius:7px;background:none;display:grid;place-items:center}#barMenu:hover{background:rgba(255,255,255,.12)}#barMenu svg{width:15px;stroke:#d6d4ce;stroke-width:1.6;stroke-linecap:round}#bar button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+#gl{position:fixed;display:block;visibility:hidden}.ready #gl{visibility:visible}
+#case{position:fixed;--noodle-app-region:drag}.bare #case{pointer-events:none}
+#screen{position:fixed;touch-action:none;--noodle-app-region:no-drag;cursor:default}
+#power,#menuB,#drive,#close,#small{position:fixed;background:none;border:0;padding:0;margin:0;cursor:default;border-radius:8px;--noodle-app-region:no-drag;color:#26241f}
+.bare :is(#power,#menuB,#drive,#close,#small){display:none}body:not(.glassy) :is(#close,#small){display:none}
+:is(#power,#menuB,#drive):hover{background:rgba(255,255,255,.06)}:is(#power,#menuB):active{background:rgba(0,0,0,.22)}:is(#power,#menuB,#drive,#close,#small,#menu2,#kb):focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+#close,#small{display:grid;place-items:center}#close svg,#small svg{width:34%;opacity:0;transition:opacity .12s}:is(#close,#small):hover svg,#close:hover~#small svg{opacity:1}
+#note{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;white-space:pre-line;max-width:60%;pointer-events:none}#note:empty{display:none}
+#toast{position:fixed;left:50%;bottom:32%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 15px;max-width:70%;pointer-events:none;box-shadow:0 8px 24px #0008;text-align:center}
+#menu{position:fixed;z-index:6;min-width:236px;max-width:calc(100vw - 16px);max-height:calc(100% - 16px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 18px 50px #000a;--noodle-app-region:no-drag}
+#menu button{display:flex;width:100%;gap:18px;justify-content:space-between;align-items:center;background:none;border:0;border-radius:7px;color:inherit;font:inherit;text-align:left;padding:8px 11px;cursor:default}#menu button:hover,#menu button:focus{background:rgba(255,255,255,.11);outline:0}
+#menu i{font-style:normal;color:var(--dim);white-space:nowrap}#menu .more i::after{content:"›";margin-left:9px}#menu .pick{padding-left:30px;position:relative}#menu .on::before{content:"";position:absolute;left:12px;top:50%;width:5px;height:9px;border:solid var(--amber);border-width:0 2px 2px 0;transform:translateY(-62%) rotate(42deg)}
+#menu .back{color:var(--dim);justify-content:flex-start}#menu .back::before{content:"‹";margin-right:-10px}#menu hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
+#tray{position:fixed;left:0;right:0;bottom:0;padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:none;--noodle-app-region:no-drag}.keys #tray,.touch #tray{display:block}
+#strip{display:none;gap:6px}.keys #strip{display:flex}#keys{display:flex;flex:1;min-width:0;gap:4px;overflow-x:auto;scrollbar-width:none}#strip .shut{flex:none;min-width:34px;padding:0;font-size:17px;color:var(--dim)}
+#tray button,#menu2{font:inherit;font-size:13px;color:var(--ink);background:rgba(44,44,46,.92);border:1px solid var(--line);border-radius:8px;height:36px;padding:0 9px;min-width:40px;flex:1 0 auto;cursor:default}#tray button:active{background:#5a5a5c}#keys .m{color:var(--dim)}#keys .m.on{background:var(--amber);color:#201607}
+#pad{display:none;gap:6px;margin-top:6px}.touch #pad{display:flex}#pad button{height:44px;font-size:15px}
+#menu2{position:fixed;right:14px;bottom:14px;opacity:0;transition:opacity .2s;pointer-events:none;flex:none}.bare.near:not(.win) #menu2,.bare #menu2:focus-visible{opacity:1;pointer-events:auto}.touch #menu2{display:none}
+#type{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;resize:none}
+#sheet{position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:5;--noodle-app-region:no-drag}#sheet>div{background:rgba(26,26,27,.97);border:1px solid var(--line);border-radius:14px;padding:22px 24px;width:min(620px,100%);max-height:min(100%,680px);overflow:auto;box-shadow:0 24px 70px #000b;-webkit-user-select:text;user-select:text}
+#sheet h2{margin:0 0 10px;font-size:20px;font-weight:600}#sheet h3{margin:18px 0 4px;font-size:14px;font-weight:600}#sheet p,#sheet li{margin:0 0 8px;line-height:1.5;color:#d3d0c8}#sheet ul{margin:0;padding-left:18px}#sheet code{background:rgba(255,255,255,.10);border-radius:4px;padding:1px 5px;font:12.5px ui-monospace,Menlo,monospace}
+#sheet button{font:inherit;color:var(--ink);background:rgba(255,255,255,.12);border:0;border-radius:8px;height:34px;padding:0 13px}#sheet button:hover{background:rgba(255,255,255,.2)}
+#sheet .f{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;align-items:center}[hidden]{display:none!important}.drop #screen{box-shadow:0 0 0 3px var(--amber);border-radius:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="frame"></div><canvas id="gl" aria-hidden="true"></canvas><div id="bar"><button id="barClose" class="dot" aria-label="Close" title="Close"><svg viewBox="0 0 10 10"><path d="M2 2l6 6m0-6l-6 6"/></svg></button><button id="barSmall" class="dot" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 10 10"><path d="M1.5 5h7"/></svg></button><button id="barFull" class="dot" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 10 10"><path d="M2 4.5V2h2.500M8 5.500V8H5.500"/></svg></button><span id="title"></span><button id="barMenu" aria-label="Menu" title="Menu"><svg viewBox="0 0 16 12"><path d="M1 1.500h14M1 6h14M1 10.500h14"/></svg></button></div><div id="case"></div><div id="screen" role="img" aria-label="The computer's screen"></div>
+<button id="close" aria-label="Close" title="Close"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="#1c1b18" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="small" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 10 10"><path d="M1 5h8" stroke="#1c1b18" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button id="power" aria-label="Power" title="Power"></button><button id="menuB" aria-label="Menu" title="Menu"></button><button id="drive" aria-label="Disk drive A" title="Disk drive A"></button>
+<div id="note" role="status"></div><div id="toast" role="status" hidden></div>
+<div id="tray"><div id="strip"><div id="keys" aria-label="Function keys"></div></div><div id="pad"><button id="kb">Keyboard</button><button id="menu3">Menu</button></div></div><button id="menu2">Menu</button>
+<textarea id="type" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="DOS keyboard"></textarea>
+<div id="menu" role="menu" hidden></div><div id="sheet" role="dialog" hidden><div id="page"></div></div>
+<input type="file" id="pick" multiple hidden>
+<script src="drives.js"></script><script src="models/models.js"></script><script src="machine.js"></script><script src="app.js"></script></body></html>

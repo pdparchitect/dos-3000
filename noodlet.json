@@ -1,0 +1,90 @@
+{
+  "backgroundColor" : "#141517",
+  "category" : "productivity",
+  "color" : "#2f3033",
+  "display" : "standalone",
+  "entry" : "index.html",
+  "layout" : "adaptive",
+  "menus" : [
+    {
+      "items" : [
+        {
+          "id" : "power",
+          "title" : "Switch On or Off"
+        },
+        {
+          "id" : "restart",
+          "title" : "Restart"
+        },
+        "-",
+        {
+          "id" : "open-disk",
+          "title" : "Disk in Drive A…"
+        },
+        {
+          "id" : "files",
+          "title" : "Files on A…"
+        },
+        "-",
+        {
+          "id" : "open-model",
+          "title" : "Model…"
+        },
+        {
+          "id" : "open-tube",
+          "title" : "Screen…"
+        },
+        {
+          "id" : "open-speed",
+          "title" : "Speed…"
+        },
+        {
+          "id" : "open-card",
+          "title" : "Graphics Card…"
+        },
+        "-",
+        {
+          "id" : "copy",
+          "title" : "Copy the Screen’s Text"
+        },
+        {
+          "id" : "paste",
+          "title" : "Paste into DOS"
+        },
+        {
+          "checked" : false,
+          "id" : "keys",
+          "title" : "Function Keys"
+        },
+        {
+          "checked" : false,
+          "id" : "capture",
+          "title" : "Capture the Mouse, for Games"
+        },
+        "-",
+        {
+          "id" : "help",
+          "title" : "How to Use It"
+        }
+      ],
+      "title" : "Computer"
+    }
+  ],
+  "runs" : "device",
+  "runtime" : "html",
+  "summary" : "A see-through computer from 1994 that really runs. Old DOS programs work in it, your files sit in an ordinary folder, and it comes with an editor, a paint program, BASIC and a demo to take apart.",
+  "symbol" : "desktopcomputer",
+  "theme" : "dark",
+  "title" : "DOS 3000",
+  "version" : 1,
+  "window" : {
+    "background" : "transparent",
+    "cornerRadius" : 0,
+    "height" : 690,
+    "minHeight" : 344,
+    "minWidth" : 320,
+    "rememberFrame" : false,
+    "titlebar" : "none",
+    "width" : 640
+  }
+}
