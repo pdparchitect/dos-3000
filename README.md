@@ -1,8 +1,8 @@
-<!-- noodlet-top icon:151c2d7e2adb picture:edaf542b9949 card:f2029e19d450 words:619966b41205 Noodle Applet writes this part -->
+<!-- noodlet-top icon:151c2d7e2adb picture:edaf542b9949 card:f2029e19d450 words:5200fa5ff94e Noodle Applet writes this part -->
 <p align="center"><img src=".github/icon.png" width="104" alt=""></p>
 <h1 align="center">DOS 3000</h1>
 <p align="center">A see-through computer from 1994 that really runs. Old DOS programs work in it, your files sit in an ordinary folder, and it comes with an editor, a paint program, BASIC&nbsp;and&nbsp;a&nbsp;demo&nbsp;to&nbsp;take&nbsp;apart.</p>
-<p align="center"><a href="https://get.usenoodle.app/github/pdparchitect/dos-3000"><img src="https://get.usenoodle.app/button.svg" alt="Install in Noodle Applet"></a></p>
+<p align="center"><a href="https://get.usenoodle.app/github/pdparchitect/dos-3000"><img src="https://get.usenoodle.app/button-try.svg" alt="Try in Browser"></a></p>
 <p align="center"><img src=".github/preview.png" alt="DOS 3000"></p>
 <!-- /noodlet-top -->
 
@@ -24,7 +24,9 @@ The two keys on the front are the power switch and the menu. The menu has the sp
 
 Printing works too: anything sent to `LPT1` becomes a PDF.
 
-It needs macOS 27 or iOS 27.
+In a web browser everything works the same, but your files last only until you close the page. Install it to keep them.
+
+It needs macOS 27 or iOS 27, or on the web Chrome or Edge 137, Firefox 153 or Safari 27.
 
 <!-- noodlet-bottom Noodle Applet writes this part -->
 

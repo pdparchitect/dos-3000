@@ -12,7 +12,7 @@ html:has(.glassy),.glassy{background:transparent}.bare:not(.win),html:has(.bare:
 #case{position:fixed;--noodle-app-region:drag}.bare #case{pointer-events:none}
 #screen{position:fixed;touch-action:none;--noodle-app-region:no-drag;cursor:default}
 #power,#menuB,#drive,#close,#small{position:fixed;background:none;border:0;padding:0;margin:0;cursor:default;border-radius:8px;--noodle-app-region:no-drag;color:#26241f}
-.bare :is(#power,#menuB,#drive,#close,#small){display:none}body:not(.glassy) :is(#close,#small){display:none}
+.bare :is(#power,#menuB,#drive,#close,#small){display:none}body:not(.glassy) :is(#close,#small),.web #bar .dot{display:none}.web #title{margin-left:22px}
 :is(#power,#menuB,#drive):hover{background:rgba(255,255,255,.06)}:is(#power,#menuB):active{background:rgba(0,0,0,.22)}:is(#power,#menuB,#drive,#close,#small,#menu2,#kb):focus-visible{outline:2px solid var(--amber);outline-offset:1px}
 #close,#small{display:grid;place-items:center}#close svg,#small svg{width:34%;opacity:0;transition:opacity .12s}:is(#close,#small):hover svg,#close:hover~#small svg{opacity:1}
 #note{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;white-space:pre-line;max-width:60%;pointer-events:none}#note:empty{display:none}

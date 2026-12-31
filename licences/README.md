@@ -4,7 +4,7 @@ index.html, app.js, drives.js, machine.js, the models and their pictures, the DO
 
 ## The engine
 
-DOSBox-X, GPL version 2 (emulators-GPL2.txt), as built by the js-dos project ("emulators" 8.5.3). The .wasm files and emulators.js are unmodified. wdosbox-x-jspi.js is changed by engine-changes.py, which is included: file dates, open-file marks, links for swapping disks, and a message when a file is read or written, for the disk lamp. font.json holds the letter shapes of its text screen, used to copy text.
+DOSBox-X, GPL version 2 (emulators-GPL2.txt), as built by the js-dos project ("emulators" 8.5.3). emulators.js is unmodified, and so is wdosbox-x-jspi.bin, which is its wdosbox-x-jspi.wasm compressed with gzip. wdosbox-x-jspi.js is changed by engine-changes.py, which is included: file dates, open-file marks, links for swapping disks, and a message when a file is read or written, for the disk lamp. font.json holds the letter shapes of its text screen, used to copy text.
 
 ## Programs on drive C:
 

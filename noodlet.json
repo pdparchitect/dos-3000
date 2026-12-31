@@ -1,4 +1,14 @@
 {
+  "assets" : [
+    "engine/wdosbox-x-jspi.bin",
+    "programs/drive-c.bin",
+    "engine/wdosbox-x-jspi.js",
+    "models/smoke/case.jpg",
+    "models/smoke/clear.jpg",
+    "models/smoke/light.jpg",
+    "programs/index.json",
+    "font.json"
+  ],
   "backgroundColor" : "#141517",
   "category" : "productivity",
   "color" : "#2f3033",
@@ -77,6 +87,7 @@
   "theme" : "dark",
   "title" : "DOS 3000",
   "version" : 1,
+  "web" : true,
   "window" : {
     "background" : "transparent",
     "cornerRadius" : 0,

@@ -5,6 +5,9 @@ const cfg = { card: "svga_et4000", speed: "30000", tube: 1, flat: 0, bare: false
 const touchy = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches;
 const ops = (list, rescan) => ({ type: "noodle-fs", ops: list, rescan });
 let NAME = document.title;                                 // the computer's name comes from "title" in noodlet.json and nowhere else
+// On its web page (a frame of no origin, with nothing but its own files) there is no folder, no Finder and no window to close, and files last until the page goes.
+const WEB = !(window.noodle && noodle.features && noodle.features.includes("network")), MAC = /Mac|iPhone|iPad/.test(navigator.platform), LASTS = "Files here last until you close this page.";
+const unzipped = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u.split("/").pop()} didn't arrive. Check the connection and try again.`); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); };
 let toastT; function toast(t, long) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (e.hidden = true), long ? 9000 : 2600); }
 
 // ---------- the machine as the drives see it ----------
@@ -18,7 +21,7 @@ const dig = (t, path) => path.split("/").filter(Boolean).reduce((n, x) => n && (
 let job = Promise.resolve();
 const inTurn = (f) => (job = job.then(f, f));
 async function out(now) { if (!ci || !up) return 0; const t = await Promise.race([ci.fsTree(), nap(4000)]); if (!t) return 0; lastTree = t; let n = 0; for (const d of drives) { const node = dig(t, d.store); if (node) n += await d.push(machine, node, now); } await printer(t, now); return n; }
-async function into(loud) { if (!ci || !up) return; let n = 0; for (const d of drives) n += await d.pull(machine); if (n) machine.rescan(); showDisks(); if (loud) toast(n ? `${n} file${n > 1 ? "s" : ""} updated from the folder` : "The folder is up to date"); else if (n) toast(`${n} file${n > 1 ? "s" : ""} arrived from the Mac`); return n; }
+async function into(loud) { if (!ci || !up) return; let n = 0; for (const d of drives) n += await d.pull(machine); if (n) machine.rescan(); showDisks(); if (loud) toast(n ? `${n} file${n > 1 ? "s" : ""} updated from the folder` : "The folder is up to date"); else if (n) toast(`${n} file${n > 1 ? "s" : ""} arrived${WEB ? "" : " from the Mac"}`); return n; }
 const flush = () => inTurn(() => out(true));
 
 // ---------- printer ----------
@@ -38,8 +41,8 @@ async function printer(t, now) {
 
 // ---------- power on ----------
 async function programs() {                             // C: as it comes: one file with everything, listed in index.json
-  const [i, b] = await Promise.all([fetch("programs/index.json").then((r) => r.json()), fetch("programs/disk.bin").then((r) => r.arrayBuffer())]); let at = 0;
-  return i.map(([path, size, when]) => { let bytes = new Uint8Array(b, at, size); at += size; if (/^(AUTOEXEC\.BAT|GUIDE\.TXT|DEMO\/README\.TXT)$/.test(path)) { bytes = enc.encode(dec.decode(bytes).replace(/@NAME@/g, NAME)); size = bytes.length; } return { path, size, bytes, at: when }; });
+  const [i, b] = await Promise.all([fetch("programs/index.json").then((r) => r.json()), unzipped("programs/drive-c.bin")]); let at = 0;
+  return i.map(([path, size, when]) => { let bytes = new Uint8Array(b, at, size); at += size; if (/^(AUTOEXEC\.BAT|GUIDE\.TXT|DEMO\/README\.TXT)$/.test(path)) { let t = dec.decode(bytes).replace(/@NAME@/g, NAME); if (WEB) for (const [a, b] of WEBTEXT) t = t.replace(a, b); bytes = enc.encode(t); size = bytes.length; } return { path, size, bytes, at: when }; });
 }
 const README = () => `DRIVE A:
 
@@ -59,11 +62,20 @@ Anything a DOS program saves on A: appears here as a normal file.
    and DISK2, and choose the disk from the computer's menu. Floppy images (.img)
    work the same way.
 `;
+const WEBTEXT = [["your folder on the Mac\r\n  C: ", "for your own files\r\n  C: "], ["your folder on the Mac", "your own files, until you close the page"], ["  Put each floppy in its own folder in A on the Mac, such as DISK1 and\r\n  DISK2. Click", "  Put each floppy in its own folder, such as DISK1 and DISK2, and drop\r\n  the folders on the computer. Click"], ["Then they are ordinary\r\nfiles on your Mac too.", "On a web\r\npage they last until you close it."], ["Each print-out\r\n  becomes a PDF and a text file in A, in the folder Printed.", "Each print-out\r\n  becomes a text file in A, in the folder Printed."]];
+const WEBREADME = () => `DRIVE A:
+
+Drop DOS programs, folders or zips on the computer and they are on
+drive A: a few seconds later.
+
+This is the web page, so files last only until you close it. The
+installed ${NAME} keeps them in an ordinary folder.
+`;
 async function boot() {
-  if (typeof WebAssembly.Suspending !== "function") throw new Error("It needs macOS 27 or iOS 27, or later.");
+  if (typeof WebAssembly.Suspending !== "function" || window.__plain) throw new Error(WEB ? "It needs a newer browser:\nChrome or Edge 137, Firefox 153, or Safari 27." : "It needs macOS 27 or iOS 27, or later.");
   $("note").textContent = ""; stopping = false; booting = true;
   for (const [k, d] of Object.entries(cfg)) { const v = await noodle.storage.get(k); if (v != null) cfg[k] = v; } apply();
-  await fontReady; beamOn(); const say = [NAME, "", "16384K memory"]; selfTest(say); let all = await data.list(""); for (const l of ["A", "D"]) if (!all.some((e) => e.path.startsWith(l + "/"))) await data.write(l + "/README.TXT", enc.encode((l === "A" ? README() : README().split("\n\n").slice(0, 3).join("\n\n").replace(/A:/g, l + ":") + "\n").replace(/\n/g, "\r\n")));
+  await fontReady; beamOn(); const say = [NAME, "", "16384K memory"]; selfTest(say); let all = await data.list(""); for (const l of WEB ? ["A"] : ["A", "D"]) if (!all.some((e) => e.path.startsWith(l + "/"))) await data.write(l + "/README.TXT", enc.encode((WEB ? WEBREADME() : l === "A" ? README() : README().split("\n\n").slice(0, 3).join("\n\n").replace(/A:/g, l + ":") + "\n").replace(/\n/g, "\r\n")));
   all = await data.list(""); const letters = [...new Set(all.map((e) => (e.path.match(/^([AD-Y])\//) || [])[1]).filter(Boolean))].sort();
   drives = [new Drive("C", { base: await programs() }), ...letters.map((l) => new Drive(l))];
   const init = []; for (const d of drives) init.push(...(await d.load((n, of) => { if (of > 20 && n % 10 && n < of) return; selfTest([...say, `Drive ${d.letter}:  ${n} of ${of} files`]); touchDisk(); }))); selfTest([...say, ...drives.map((d) => `Drive ${d.letter}:  ${d.files.size} file${d.files.size === 1 ? "" : "s"}`)]);
@@ -71,15 +83,22 @@ async function boot() {
   const pics = (await noodle.storage.get("images")) === true && images.length, a = drives.find((d) => d.letter === "A");
   const links = [["mkdir", "drives"], ["mkdir", "printer"], ...drives.flatMap((d) => [["mkdir", "store/" + d.letter], ...d.dirs.map((x) => ["mkdir", d.store + d.toDos(x)]), ["link", "store/" + d.letter, "drives/" + d.letter]])];
   init.push({ path: "noodle-fs.json", contents: enc.encode(JSON.stringify(ops(links))) }, { path: "printer/LPT1.TXT", contents: new Uint8Array(0) });
-  const lines = ["@echo off", "mount c drives/C -nocachedir >nul", ...(pics ? [`imgmount a ${images.map((i) => `"store/A/${i}"`).join(" ")} -t floppy >nul`, "mount b drives/A -nocachedir >nul"] : ["mount a drives/A -t floppy -size 512,64,960,960 -nocachedir >nul"]), ...drives.filter((d) => !"AC".includes(d.letter)).map((d) => `mount ${d.letter.toLowerCase()} drives/${d.letter} -nocachedir >nul`), "c:", "set PATH=C:\\DOS;C:\\APPS;Z:\\;Z:\\SYSTEM;Z:\\BIN;Z:\\DOS", "set PROMPT=$P$G", "set TEMP=C:\\TEMP", "set TMP=C:\\TEMP", ":on", "@Z:\\COMMAND.COM /K C:\\DOS\\START.BAT", "@cls", "@echo.", "@echo   The computer is switched off, and your files are being saved.", "@echo.", "@pause", "@cls", "@goto on"];
+  const lines = ["@echo off", "mount c drives/C -nocachedir >nul", ...(pics ? [`imgmount a ${images.map((i) => `"store/A/${i}"`).join(" ")} -t floppy >nul`, "mount b drives/A -nocachedir >nul"] : ["mount a drives/A -t floppy -size 512,64,960,960 -nocachedir >nul"]), ...drives.filter((d) => !"AC".includes(d.letter)).map((d) => `mount ${d.letter.toLowerCase()} drives/${d.letter} -nocachedir >nul`), "c:", "set PATH=C:\\DOS;C:\\APPS;Z:\\;Z:\\SYSTEM;Z:\\BIN;Z:\\DOS", "set PROMPT=$P$G", "set TEMP=C:\\TEMP", "set TMP=C:\\TEMP", ":on", "@Z:\\COMMAND.COM /K C:\\DOS\\START.BAT", "@cls", "@echo.", `@echo   The computer is switched off${WEB ? "" : ", and your files are being saved"}.`, "@echo.", "@pause", "@cls", "@goto on"];
   const conf = `[sdl]\nautolock=false\nmouse_emulation=${cfg.capture ? "locked" : "integration"}\n[dosbox]\nmachine=${cfg.card}\nmemsize=16\nstartbanner=false\nquit warning=false\n[render]\naspect=false\n[cpu]\ncore=auto\ncputype=pentium\ncycles=fixed ${cfg.speed}\n[mixer]\nrate=44100\n[sblaster]\nsbtype=sb16\noplmode=auto\n[dos]\nver=6.22\nxms=true\nems=true\numb=true\nlfn=false\nshare=true\nfiles=200\n[parallel]\nparallel1=file file:/home/web_user/printer/LPT1.TXT timeout:2000\n[autoexec]\n${lines.join("\n")}\n`;
   init.unshift({ dosboxConf: conf, jsdosConf: { version: "8" } }); const em = await engine(); em.pathPrefix = new URL("engine/", location.href).href;
-  ci = await em.dosboxXJspiWorker(init, {}); up = true; const ev = ci.events();
+  const own = window.Worker; if (WEB) { if (runs) runs.terminate(); window.Worker = class extends own { constructor(...a) { super(...a); runs = this; } }; }      // in the page itself the engine before has to be stopped outright
+  try { ci = await em.dosboxXJspiWorker(init, {}); } finally { window.Worker = own; } up = true; const ev = ci.events();
   ev.onFrameSize(frameSize); ev.onFrame(frame); ev.onSoundPush(sound); ev.onStdout((m) => { log.push(m); if (m.includes("is switched off")) setTimeout(() => ci && off(), 1100); if (log.length > 400) log.splice(0, 200); }); ev.onMessage((k, ...x) => { if (k === "log") { if (String(x[0]).startsWith("[disk]")) touchDisk(); return; } if (k !== "log") log.push(`[${k}] ${x.join(" ")}\n`); });
   ev.onExit(() => off()); frameSize(ci.width(), ci.height()); $("note").textContent = ""; booting = false; showDisks(); focus();
+  if (WEB && !told) { told = true; setTimeout(() => toast(LASTS, true), 2500); }
 }
+let told = false;
 let room_ = null;                                       // every start gets a fresh frame for the engine: a second one in the same page runs very slowly
-function engine() { if (room_) room_.remove(); return new Promise((ok, no) => { const f = room_ = document.createElement("iframe"); f.hidden = true; f.onload = () => (f.contentWindow && f.contentWindow.emulators ? ok(f.contentWindow.emulators) : no(new Error("The engine didn't load."))); f.onerror = no; f.src = "engine/frame.html"; document.body.append(f); }); }
+let runs = null; const build = () => unzipped("engine/wdosbox-x-jspi.bin").then((b) => WebAssembly.compile(b));      // compiled for each start: one compiled copy used twice gets slower every time
+async function engine() { const [em, wasmModule] = await Promise.all([WEB ? inPage() : inFrame(), build()]), one = async () => ({ wasmModule }); em.wasmModulesPromise = Promise.resolve({ dosboxxJspi: one }); return em; }
+// a web page may not open frames, so there the script runs in the page itself, afresh for every start
+function inPage() { return new Promise((ok, no) => { const s = document.createElement("script"); s.onload = () => { s.remove(); window.emulators ? ok(window.emulators) : no(new Error("The engine didn't load.")); }; s.onerror = () => no(new Error("The engine didn't load.")); s.src = "engine/emulators.js"; document.body.append(s); }); }
+function inFrame() { if (room_) room_.remove(); return new Promise((ok, no) => { const f = room_ = document.createElement("iframe"); f.hidden = true; f.onload = () => (f.contentWindow && f.contentWindow.emulators ? ok(f.contentWindow.emulators) : no(new Error("The engine didn't load."))); f.onerror = no; f.src = "engine/frame.html"; document.body.append(f); }); }
 const log = []; log.length = 0;
 async function off() { if (stopping) return; stopping = true; beamOff(); const c = ci; try { await Promise.race([flush(), nap(6000)]); } catch (e) {} up = false; ci = null; try { c.exit(); } catch (e) {} blankPicture(); lampsNow(); }
 async function restart() { await flush(); stopping = true; up = false; const c = ci; ci = null; beamOff(); try { await Promise.race([Promise.all([c && c.exit(), nap(700)]), nap(1500)]); } catch (e) {} blankPicture(); await start(); }
@@ -195,6 +214,7 @@ function onKey(e) {
     const i = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal"].indexOf(e.code);
     if (down && i >= 0) { e.preventDefault(); tap(290 + i); } else if (down && e.code === "KeyC") { e.preventDefault(); copy(); } return;
   }
+  if (WEB && !MAC && e.ctrlKey && e.shiftKey && (e.code === "KeyC" || e.code === "KeyV")) { if (down && e.code === "KeyC") { e.preventDefault(); copy(); } return; }      // Ctrl+C alone belongs to DOS
   if (e.isComposing || e.key === "Process" || e.key === "Unidentified" || e.keyCode === 229) return;
   if (!down) { const k = held.get(e.code); held.delete(e.code); if (k === 340 || k === 344) shift = Math.max(0, shift - 1); if (k) { send(k, false); e.preventDefault(); } if (k && k < 340) free(); return; }
   e.preventDefault(); let k = K[e.code] || K[e.key];
@@ -222,7 +242,7 @@ function screenText() {                                  // reads the letters ba
   for (let y = 0; y < 25; y++) { let s = ""; for (let x = 0; x < W / cw; x++) { const at = (r, c) => { const i = ((y * 16 + r) * W + x * cw + c) * 4; return (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; }; const bg = at(0, 0); let k = "", inv = "", any = false; for (let r = 0; r < 16; r++) { let v = 0; for (let c = 0; c < 8; c++) if (at(r, c) !== bg) { v |= 128 >> c; any = true; } k += v.toString(16).padStart(2, "0"); inv += (255 - v).toString(16).padStart(2, "0"); } const i = !any ? 32 : font.get(k) ?? font.get(inv); s += i === undefined ? (any ? "?" : " ") : CP437[i] || " "; } rows.push(s.replace(/\s+$/, "")); }
   return rows.join("\n").replace(/\n+$/, "\n");
 }
-async function copy() { const t = screenText(); if (t === null) return toast("Only text screens can be copied"); try { await navigator.clipboard.writeText(t); toast("The text on the screen is copied"); } catch (e) { toast("The Mac didn't allow copying"); } }
+async function copy() { const t = screenText(); if (t === null) return toast("Only text screens can be copied"); try { await navigator.clipboard.writeText(t); toast("The text on the screen is copied"); } catch (e) { const a = $("type"); let ok = false; a.value = t; a.focus(); a.select(); try { ok = document.execCommand("copy"); } catch (x) {} a.value = ""; toast(ok ? "The text on the screen is copied" : WEB ? "The browser didn't allow copying" : "The Mac didn't allow copying"); } }
 
 // ---------- mouse ----------
 // DOS programs look at the mouse only now and then, so everything goes through a short queue: the pointer first, then the press a
@@ -232,7 +252,7 @@ const g = $("screen"), SEE = 40, HOLD = 95; let line = [], spot = null, repeats 
 const where = (e) => { const r = g.getBoundingClientRect(), [x, y] = Machine.bend((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1, level()); return [Math.min(1, Math.max(0, x / 2 + .5)), Math.min(1, Math.max(0, y / 2 + .5))]; };
 // Some programs write their own idea of the position back to the driver and can lose a move that way, so the last one is said three times.
 function put(k) { if (!ci) return; if (k.move) { const l = line[line.length - 1]; if (l && l.move) l.move = k.move; else if (!l && spot && spot[0] === k.move[0] && spot[1] === k.move[1] && repeats === 0) return; else line.push(k); } else line.push(k); work(); }
-let bell = null; try { bell = new Worker(URL.createObjectURL(new Blob(["let t;onmessage=(e)=>{clearTimeout(t);t=setTimeout(()=>postMessage(0),e.data)}"]))); bell.onmessage = () => work(); } catch (e) {}      // a page's own timers slow down when it is covered
+let bell = null; try { bell = new Worker(URL.createObjectURL(new Blob(["let t;onmessage=(e)=>{clearTimeout(t);t=setTimeout(()=>postMessage(0),e.data)}"]))); bell.onmessage = () => work(); bell.onerror = () => { bell = null; work(); }; } catch (e) {}      // a page's own timers slow down when it is covered
 function later(ms) { ms = Math.max(1, ms); if (bell) bell.postMessage(ms); else { clearTimeout(waitT); waitT = setTimeout(work, ms); } }
 function work() {
   if (!ci) { line = []; repeats = 0; return; } const now = performance.now(), k = line[0];
@@ -259,7 +279,7 @@ async function take(list) {                              // [[path, File]]
   let n = 0; const have = new Set((await data.list("A/")).map((e) => e.path.slice(2).toLowerCase())); machine.saving(true);
   const add = async (p, u) => { if (u.length > LIMIT) return toast(`${p} is over 16 MB, so it was left out.`, true); let q = p; const c = p.lastIndexOf("."), i = c > p.lastIndexOf("/") ? c : p.length; for (let k = 2; have.has(q.toLowerCase()); k++) q = p.slice(0, i) + " " + k + p.slice(i); have.add(q.toLowerCase()); await data.write("A/" + q, u); n++; };
   try { for (const [p, f] of list) { if (f.name.startsWith(".")) continue; const u = new Uint8Array(await f.arrayBuffer()); if (/\.zip$/i.test(p)) { let z; try { z = await unzip(u); } catch (e) { toast(`${f.name} is kept as a zip: ${e.message}`, true); await add(p, u); continue; } const top = p.slice(0, -4), one = new Set(z.map(([x]) => x.split("/")[0])); const strip = one.size === 1 && z.every(([x]) => x.includes("/")); for (const [x, b] of z) await add(top + "/" + (strip ? x.slice(x.indexOf("/") + 1) : x), b); } else await add(p, u); } } finally { machine.saving(false); }
-  await inTurn(() => into()); if (n) toast(`${n} file${n > 1 ? "s" : ""} added to A:`);
+  await inTurn(() => into()); if (n) toast(`${n} file${n > 1 ? "s" : ""} added to ${WEB ? "drive A. " + LASTS : "A:"}`, WEB);
 }
 async function dropped(dt) { const out = [], walk = async (e, pre) => { if (e.isFile) out.push([pre + e.name, await new Promise((ok, no) => e.file(ok, no))]); else { const r = e.createReader(); for (;;) { const some = await new Promise((ok, no) => r.readEntries(ok, no)); if (!some.length) break; for (const x of some) await walk(x, pre + e.name + "/"); } } }; const es = [...dt.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), fs = [...dt.files]; if (es.length) for (const e of es) await walk(e, ""); else for (const f of fs) out.push([f.name, f]); return out; }
 addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("drop"); }); addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
@@ -277,15 +297,15 @@ function closeSheet() { $("sheet").hidden = true; focus(); } $("sheet").onclick 
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 function help() { $("page").innerHTML = `<h2>${esc(NAME)}</h2>
 <p>Type <code>MENU</code> for a list of what's on it, or <code>MC</code> for the file manager.</p>
-<h3>Your files</h3><p>Drop programs, documents, folders or zips on the window. They're on drive <code>A:</code> a few seconds later. <b>Files on A:</b> in the menu lists everything there, including what DOS programs save, and gives you copies. ${linked ? HOW.replace("The folder A", "The folder <b>A</b>") : ""}</p>
+<h3>Your files</h3><p>Drop programs, documents, folders or zips on the window. They're on drive <code>A:</code> a few seconds later. ${WEB ? `<b>This is the web page, so they last only until you close it.</b> Install ${esc(NAME)} to keep them, and to get copies of what DOS programs save.` : "<b>Files on A:</b> in the menu lists everything there, including what DOS programs save, and gives you copies."} ${linked ? HOW.replace("The folder A", "The folder <b>A</b>") : ""}</p>
 <h3>Programs on several floppies</h3><p>Make a folder in A for each floppy, such as DISK1 and DISK2. Click the disk drive on the front, choose the first one, type <code>A:</code> and run the installer. When it asks for the next disk, choose that one and carry on. Floppy images work too.</p>
-<h3>Function keys</h3><ul><li><b>Show function keys</b> in the menu puts them under the computer, with Shift, Ctrl and Alt that stay down for one key.</li><li>On the keyboard, hold <code>fn</code> with F1 to F12, or press <code>⌘1</code> to <code>⌘0</code> for F1 to F10, and <code>⌘-</code> and <code>⌘=</code> for F11 and F12. Add Shift, Control or Option as usual. Option is Alt.</li></ul>
-<h3>Printing</h3><p>Print to <code>LPT1</code> with a plain text or standard printer, and a PDF and a text file land in A, in the folder Printed.</p>
-<h3>Speed and graphics</h3><p>Both are in the menu. There are two graphics cards. Standard suits nearly everything. Choose high-resolution if a program asks for VESA or SVGA modes; some programs show wrong colours with it.</p><h3>BASIC</h3><p>Type <code>DEMO</code> to see a graphics and sound demo, and <code>EDITDEMO</code> to change it.</p><h3>Copy and paste</h3><p><code>⌘C</code> copies the text on the screen and <code>⌘V</code> types what you copied on the Mac.</p>
-<h3>Saving</h3><p>Files are stored a few seconds after a program closes them. The amber light on the disk drive is on while that happens. Drive C: is kept too.</p>${canCapture ? "<h3>Games that steer with the mouse</h3><p>Choose <b>Capture the mouse</b> in the menu, then click the screen. Press <code>⌘</code> to get the pointer back. Esc still goes to DOS, but it lets the pointer out too; click the screen to go on.</p>" : ""}<h3>The case</h3><p>The two keys on the front are the power switch and the menu. The two small buttons at the top left close and minimise the window. Drag the case to move it. <b>Model</b> in the menu changes the whole machine and leaves DOS running. It also has <b>Just a window</b>, with no computer around the screen. The portable has an amber screen; <b>Screen</b> in the menu switches it to full colour.</p><button data-close="1">Close</button>`; $("sheet").hidden = false; }
+<h3>Function keys</h3><ul><li><b>Show function keys</b> in the menu puts them under the computer, with Shift, Ctrl and Alt that stay down for one key.</li><li>${MAC ? `On the keyboard, hold <code>fn</code> with F1 to F12${WEB ? "" : ", or press <code>⌘1</code> to <code>⌘0</code> for F1 to F10, and <code>⌘-</code> and <code>⌘=</code> for F11 and F12"}. Add Shift, Control or Option as usual. Option is Alt.` : "F1 to F12 on the keyboard work too. Use the strip for any your browser keeps to itself."}</li></ul>
+<h3>Printing</h3><p>Print to <code>LPT1</code> with a plain text or standard printer, and ${WEB ? "a text file lands" : "a PDF and a text file land"} in A, in the folder Printed.</p>
+<h3>Speed and graphics</h3><p>Both are in the menu. There are two graphics cards. Standard suits nearly everything. Choose high-resolution if a program asks for VESA or SVGA modes; some programs show wrong colours with it.</p><h3>BASIC</h3><p>Type <code>DEMO</code> to see a graphics and sound demo, and <code>EDITDEMO</code> to change it.</p><h3>Copy and paste</h3><p><code>${MAC ? "⌘C" : "Ctrl+Shift+C"}</code> copies the text on the screen and <code>${MAC ? "⌘V" : "Ctrl+Shift+V"}</code> types what you copied${WEB ? "" : " on the Mac"}.</p>
+<h3>Saving</h3><p>${WEB ? "Save in your programs as usual. Everything is gone when you close the page." : "Files are stored a few seconds after a program closes them. The amber light on the disk drive is on while that happens. Drive C: is kept too."}</p>${canCapture ? "<h3>Games that steer with the mouse</h3><p>Choose <b>Capture the mouse</b> in the menu, then click the screen. Press <code>⌘</code> to get the pointer back. Esc still goes to DOS, but it lets the pointer out too; click the screen to go on.</p>" : ""}<h3>The case</h3><p>The two keys on the front are the power switch and the menu. ${WEB ? "" : "The two small buttons at the top left close and minimise the window. Drag the case to move it. "}<b>Model</b> in the menu changes the whole machine and leaves DOS running. It also has <b>Just a window</b>, with no computer around the screen. The portable has an amber screen; <b>Screen</b> in the menu switches it to full colour.</p><button data-close="1">Close</button>`; $("sheet").hidden = false; }
 async function filesSheet() {
-  const list = (await data.list("A/")).filter((e) => !e.path.split("/").some((x) => x.startsWith("."))); $("page").innerHTML = `<h2>Files on A:</h2><p>${list.length} file${list.length === 1 ? "" : "s"}. They're kept as ordinary files with this applet.</p><p><button id="addf">Add files</button> <button id="scan">Check the folder now</button> <button data-close="1">Close</button></p><div>${list.slice(0, 400).map((e, i) => `<div class="f"><span>${esc(e.path.slice(2))}</span><button data-i="${i}">Save a copy</button></div>`).join("")}</div>`;
-  $("sheet").hidden = false; $("addf").onclick = () => $("pick").click(); $("scan").onclick = () => { closeSheet(); inTurn(() => into(true)); };
+  const list = (await data.list("A/")).filter((e) => !e.path.split("/").some((x) => x.startsWith("."))); $("page").innerHTML = `<h2>Files on A:</h2><p>${list.length} file${list.length === 1 ? "" : "s"}. ${WEB ? LASTS + " To save copies on your computer, install " + esc(NAME) + "." : "They're kept as ordinary files with this applet."}</p><p><button id="addf">Add files</button> ${WEB ? "" : `<button id="scan">Check the folder now</button>`} <button data-close="1">Close</button></p><div>${list.slice(0, 400).map((e, i) => `<div class="f"><span>${esc(e.path.slice(2))}</span>${WEB ? "" : `<button data-i="${i}">Save a copy</button>`}</div>`).join("")}</div>`;
+  $("sheet").hidden = false; $("addf").onclick = () => $("pick").click(); if (!WEB) $("scan").onclick = () => { closeSheet(); inTurn(() => into(true)); };
   $("page").onclick = async (e) => { const i = e.target.dataset && e.target.dataset.i; if (i == null) return; const u = await data.read(list[i].path), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u])); a.download = list[i].path.split("/").pop(); a.click(); };
 }
 
@@ -296,11 +316,11 @@ function apply() { document.body.classList.toggle("keys", keysOn); $("title").te
 const again = (k, v) => { if (cfg[k] === v) return; set(k, v); toast("Restarting with the new setting"); if (ci) restart(); };
 const setTube = (v) => { set(plain() ? "flat" : "tube", v); draws(); focus(); }, toggleKeys = () => { keysOn = !keysOn; apply(); focus(); };
 const power = () => { wake(); if (ci) off(); else switchOn(); }, fullScreen = () => noodle.window.toggleFullScreen(), canFull = inWindow && noodle.window && noodle.window.toggleFullScreen;
-async function pasteNow() { try { await pasteText(await navigator.clipboard.readText()); } catch (e) { toast("Press ⌘V to paste"); } focus(); }
+async function pasteNow() { try { await pasteText(await navigator.clipboard.readText()); } catch (e) { toast(WEB && !MAC ? "Press Ctrl+Shift+V to paste" : "Press ⌘V to paste"); } focus(); }
 const pages = {
   main: () => [["Disk in drive A", "disk", (diskList().find((d) => d[1] === disk) || ["Whole folder"])[0]], ["Speed", "speed", SPEEDS.find((x) => x[1] === String(cfg.speed))?.[0] || ""], ["Graphics card", "card", CARDS.find((x) => x[1] === cfg.card)?.[0].split(" ")[0] || ""], ["Screen", "tube", TUBES[plain() ? cfg.flat : cfg.tube][0]], ["Model", "model", plain() ? "Just a window" : model.name], null,
     [keysOn ? "Hide function keys" : "Show function keys", toggleKeys], ...(touchy ? [["Keyboard", () => $("type").focus()]] : []), ["Copy the screen's text", () => { copy(); focus(); }], ["Paste", pasteNow], ...(canCapture ? [[cfg.capture ? "Stop capturing the mouse" : "Capture the mouse, for games", () => again("capture", !cfg.capture)]] : []), null, ["Files on A:", () => filesSheet()], ["How to use it", () => help()], ...(canFull ? [["Full screen", fullScreen]] : []), null, ["Restart", () => (ci ? restart() : switchOn())], [ci || booting ? "Switch off" : "Switch on", power]],
-  disk: () => [...diskList().map(([t, v]) => [t, () => chooseDisk(v), v === disk && !(imaged && !v)]), null, ["Add files to A:", () => $("pick").click()], ["Check the folder now", () => inTurn(() => into(true))], ...(linked ? [["Find this folder on the Mac", showFolder]] : [])],
+  disk: () => [...diskList().map(([t, v]) => [t, () => chooseDisk(v), v === disk && !(imaged && !v)]), null, ["Add files to A:", () => $("pick").click()], ...(WEB ? [] : [["Check the folder now", () => inTurn(() => into(true))]]), ...(linked ? [["Find this folder on the Mac", showFolder]] : [])],
   speed: () => SPEEDS.map(([t, v]) => [t, () => again("speed", v), String(cfg.speed) === v]), card: () => CARDS.map(([t, v]) => [t, () => again("card", v), cfg.card === v]),
   tube: () => [...TUBES.map(([t, v]) => [t, () => setTube(v), (plain() ? cfg.flat : cfg.tube) === v]), null, ["Full colour", () => setTint("colour"), !amber()], ["Amber", () => setTint("amber"), amber()]],
 };
@@ -317,7 +337,7 @@ function menuKey(e) { if (e.type !== "keydown") return; const l = [...$("menu").
 $("power").onclick = power; $("menuB").onclick = $("menu2").onclick = (e) => ($("menu").hidden ? openMenu("main", e.currentTarget.id === "menu2" ? "menu2" : "menuB") : closeMenu()); $("drive").onclick = () => ($("menu").hidden ? openMenu("disk", "drive") : closeMenu());
 addEventListener("pointerdown", (e) => { if (!$("menu").hidden && !e.target.closest("#menu,#menuB,#menu2,#menu3,#drive,#barMenu")) closeMenu(); }, true);
 $("close").onclick = async () => { try { await Promise.race([flush(), nap(2500)]); } catch (e) {} noodle.window.close(); }; $("small").onclick = () => noodle.window.minimize();
-if (touchy) document.body.classList.add("touch"); $("menu3").onclick = () => ($("menu").hidden ? openMenu("main", "menu3") : closeMenu()); $("barMenu").onclick = () => ($("menu").hidden ? openMenu("main", "barMenu") : closeMenu()); $("barClose").onclick = () => $("close").onclick(); $("barSmall").onclick = () => noodle.window.minimize(); $("barFull").onclick = fullScreen; $("bar").ondblclick = (e) => { if (e.target.closest("button")) return; try { noodle.window.zoom(); } catch (x) {} }; $("kb").onclick = () => { wake(); $("type").focus(); }; for (const b of ["power", "menuB", "drive", "close", "small", "barMenu", "barClose", "barSmall", "barFull"]) $(b).onpointerdown = (e) => { if (!touchy) e.preventDefault(); };
+if (touchy) document.body.classList.add("touch"); if (WEB) document.body.classList.add("web"); $("menu3").onclick = () => ($("menu").hidden ? openMenu("main", "menu3") : closeMenu()); $("barMenu").onclick = () => ($("menu").hidden ? openMenu("main", "barMenu") : closeMenu()); $("barClose").onclick = () => $("close").onclick(); $("barSmall").onclick = () => noodle.window.minimize(); $("barFull").onclick = fullScreen; $("bar").ondblclick = (e) => { if (e.target.closest("button")) return; try { noodle.window.zoom(); } catch (x) {} }; $("kb").onclick = () => { wake(); $("type").focus(); }; for (const b of ["power", "menuB", "drive", "close", "small", "barMenu", "barClose", "barSmall", "barFull"]) $(b).onpointerdown = (e) => { if (!touchy) e.preventDefault(); };
 let idleT; addEventListener("pointermove", () => { document.body.classList.add("near"); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.remove("near"), 2200); });
 const M = (id, o) => { try { window.noodle && noodle.menu && noodle.menu.set(id, o); } catch (e) {} };
 function macMenu() { M("keys", { checked: keysOn }); M("capture", { checked: !!cfg.capture }); }
@@ -328,7 +348,7 @@ addEventListener("menu", (e) => { const id = e.detail.id, [a, v] = id.split(/-(.
 let waiting = []; const tick = () => new Promise((r) => waiting.push(r)); let beat = 0;
 function pulse() { const w = waiting; waiting = []; for (const r of w) r(); if (printing && beat % 4 === 2 && up && !pulse.on) { pulse.on = true; inTurn(async () => { try { const t = await Promise.race([ci.fsTree(), nap(3000)]); if (t) await printer(t); } finally { pulse.on = false; } }); }
   if (++beat % 16 === 0 && up) { const n = beat / 16; if (!pulse.on) { pulse.on = true; inTurn(async () => { try { await out(); if (n % 3 === 0 && !document.hidden) await into(); } catch (e) { console.warn("sync", e.message); } finally { pulse.on = false; } }); } } }
-try { const w = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),90)"]))); w.onmessage = pulse; } catch (e) { setInterval(pulse, 90); }
+try { const w = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),90)"]))); w.onmessage = pulse; w.onerror = () => setInterval(pulse, 90); } catch (e) { setInterval(pulse, 90); }
 addEventListener("focus", () => { focus(); if (up) inTurn(() => into()); }); document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else if (up) inTurn(() => into()); }); addEventListener("pagehide", () => flush());
 window.__dos = {
   // for making the icon: one still picture of the machine with something else on its glass
